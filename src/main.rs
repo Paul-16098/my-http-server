@@ -94,7 +94,7 @@ pub(crate) fn emojis_init(ght: Option<String>) -> crate::error::AppResult<()> {
 					.map(|last| {
 						last.split('-')
 							.filter_map(|code| u32::from_str_radix(code, 16).ok())
-							.filter_map(std::char::from_u32)
+							.filter_map(char::from_u32)
 							.collect::<String>()
 					});
 				match unicode {
