@@ -662,6 +662,8 @@
 
 - Merge branch 'dev' of https://github.com/Paul-16098/my-http-server into dev by @Paul-16098
 
+- Merge branch 'dev' of https://github.com/Paul-16098/my-http-server into dev by @Paul-16098
+
 
 ### Refactor
 
@@ -714,6 +716,8 @@
 - *request*: Improve markdown rendering and TOC logic by @Paul-16098
 
 - *test*: Use header constants in test requests by @Paul-16098
+
+- *emojis*: Use char::from_u32 instead of std::char::from_u32 by @Paul-16098
 
 
 ### Performance
