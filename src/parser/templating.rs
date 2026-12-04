@@ -26,16 +26,17 @@ pub(crate) fn set_context_value(context: &mut Context, data: &str) {
 	let context = context.data_mut();
 
 	// Split only at the first ':'; skip malformed entries
-	if let Some((name_raw, value_raw)) = data.split_once(':')
-		&& !name_raw.trim().is_empty()
-	{
+	if let Some((name_raw, value_raw)) = data.split_once(':') {
 		let name = name_raw.trim();
 		let mut value = value_raw.trim().to_string();
+		if name.is_empty() {
+			return;
+		}
 
 		if value.starts_with("env:")
-			&& let Some((_, env_name)) = value.split_once(":")
+			&& let Some((_, env)) = value.split_once(":")
 		{
-			if let Ok(v) = std::env::var(env_name) {
+			if let Ok(v) = std::env::var(env) {
 				value = v;
 			} else {
 				// Env var doesn't exist - skip this key entirely
@@ -43,18 +44,18 @@ pub(crate) fn set_context_value(context: &mut Context, data: &str) {
 			}
 		}
 
-		if let Ok(bool_value) = value.parse::<bool>() {
-			context[name] = handlebars::JsonValue::Bool(bool_value);
+		if let Ok(tf) = value.parse::<bool>() {
+			context[name] = handlebars::JsonValue::Bool(tf);
 			return;
 		}
 
 		// Parse numbers (i64 only)
-		if let Ok(num_value) = value.parse::<i64>() {
-			context[name] = handlebars::JsonValue::Number(num_value.into());
+		if let Ok(num) = value.parse::<i64>() {
+			context[name] = handlebars::JsonValue::Number(num.into());
+		} else {
+			context[name] = handlebars::JsonValue::String(value);
 		}
-
-		context[name] = handlebars::JsonValue::String(value);
-	}
+	} // else: no ':', ignore entry safely
 }
 
 /// Build a fresh template context with server metadata and configured variables.
