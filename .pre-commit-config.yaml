@@ -9,3 +9,16 @@ repos:
         args:
           - fmt
           - "--"
+  - repo: local
+    hooks:
+      - pass_filenames: false
+        id: test
+        name: test
+        files: .*\.rs$
+        language: system
+        entry: cargo
+        args:
+          - hack
+          - --feature-powerset
+          - nextest
+          - run
