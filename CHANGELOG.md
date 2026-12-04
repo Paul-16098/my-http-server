@@ -668,6 +668,8 @@
 
 - Revert "refactor(templating): improve context value parsing"<br><br>This reverts commit 95e712bb98b069df4cee8525d4f00a39eb826ce5. by @Paul-16098
 
+- Merge branch 'dev' of https://github.com/Paul-16098/my-http-server into dev by @Paul-16098
+
 
 ### Refactor
 
@@ -808,6 +810,8 @@
 - *changelog*: Comment out pull_request_target trigger by @Paul-16098
 
 - *pre-commit*: Add local test hook by @Paul-16098
+
+- *changelog*: Add newline at end of file by @Paul-16098
 
 
 
