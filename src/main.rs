@@ -381,7 +381,7 @@ fn build_server(s: &Cofg) -> AppResult<Server> {
 		if api_enable {
 			app = app.service(api::service());
 		}
-		app = app.service(main_req);
+		app = app.service(main_req());
 		app
 	})
 	.keep_alive(KeepAlive::Os);
