@@ -7,7 +7,10 @@
 //! - TOC generation
 //! - Static file serving
 
-use crate::{request::main_req, test::support::assert_status_in};
+use crate::{
+	request::main_req,
+	test::support::{assert_status_in, init_public_dir},
+};
 use actix_web::{
 	App,
 	http::{
@@ -16,14 +19,18 @@ use actix_web::{
 	},
 	test,
 };
+use rstest::rstest;
 
 // Note: server_error function is primarily exercised via request handlers that return errors.
 // A dedicated integration test (test_server_error_function in src/test/integration.rs) validates it directly.
 
+#[rstest]
 #[actix_web::test]
-async fn test_root_path_request() {
+async fn test_root_path_request(
+	init_public_dir: Result<(), build_fs_tree::BuildError<std::path::PathBuf, std::io::Error>>,
+) {
 	crate::test::support::init_test_setup();
-	crate::test::support::init_public_dir(build_fs_tree::dir! {});
+	init_public_dir.unwrap();
 
 	let app = test::init_service(App::new().service(main_req)).await;
 
@@ -47,12 +54,16 @@ async fn test_nonexistent_path_returns_404() {
 	assert_status_in(resp.status(), &[StatusCode::NOT_FOUND]);
 }
 
+#[rstest]
 #[actix_web::test]
-async fn test_path_with_dots() {
-	crate::test::support::init_test_setup();
-	crate::test::support::init_public_dir(build_fs_tree::dir! {
+async fn test_path_with_dots(
+	#[with(build_fs_tree::dir! {
 		"file.with.multiple.dots.txt" =>  build_fs_tree::file!("Content of the file with multiple dots."),
-	});
+	})]
+	init_public_dir: Result<(), build_fs_tree::BuildError<std::path::PathBuf, std::io::Error>>,
+) {
+	crate::test::support::init_test_setup();
+	init_public_dir.unwrap();
 
 	let app = test::init_service(App::new().service(main_req)).await;
 
@@ -64,13 +75,16 @@ async fn test_path_with_dots() {
 	assert_status_in(resp.status(), &[StatusCode::OK]);
 }
 
+#[rstest]
 #[actix_web::test]
-async fn test_path_with_query_string() {
-	crate::test::support::init_test_setup();
-
-	crate::test::support::init_public_dir(build_fs_tree::dir! {
+async fn test_path_with_query_string(
+	#[with(build_fs_tree::dir! {
 			"path" => build_fs_tree::file!("test_body")
-	});
+	})]
+	init_public_dir: Result<(), build_fs_tree::BuildError<std::path::PathBuf, std::io::Error>>,
+) {
+	crate::test::support::init_test_setup();
+	init_public_dir.unwrap();
 
 	let app = test::init_service(App::new().service(main_req)).await;
 
@@ -83,13 +97,16 @@ async fn test_path_with_query_string() {
 	assert_status_in(resp.status(), &[StatusCode::OK, StatusCode::NOT_FOUND]);
 }
 
+#[rstest]
 #[actix_web::test]
-async fn test_path_with_fragment() {
-	crate::test::support::init_test_setup();
-
-	crate::test::support::init_public_dir(build_fs_tree::dir! {
+async fn test_path_with_fragment(
+	#[with(build_fs_tree::dir! {
 			"path" => build_fs_tree::file!("test_body")
-	});
+	})]
+	init_public_dir: Result<(), build_fs_tree::BuildError<std::path::PathBuf, std::io::Error>>,
+) {
+	crate::test::support::init_test_setup();
+	init_public_dir.unwrap();
 
 	let app = test::init_service(App::new().service(main_req)).await;
 
@@ -100,13 +117,16 @@ async fn test_path_with_fragment() {
 	assert_status_in(resp.status(), &[StatusCode::OK]);
 }
 
+#[rstest]
 #[actix_web::test]
-async fn test_very_long_path() {
-	crate::test::support::init_test_setup();
-
-	crate::test::support::init_public_dir(build_fs_tree::dir! {
+async fn test_very_long_path(
+	#[with(build_fs_tree::dir! {
 			"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" => build_fs_tree::file!("test_body")
-	});
+	})]
+	init_public_dir: Result<(), build_fs_tree::BuildError<std::path::PathBuf, std::io::Error>>,
+) {
+	crate::test::support::init_test_setup();
+	init_public_dir.unwrap();
 
 	let app = test::init_service(App::new().service(main_req)).await;
 
@@ -137,13 +157,16 @@ async fn test_response_content_type_set() {
 	);
 }
 
+#[rstest]
 #[actix_web::test]
-async fn test_percent_encoded_spaces() {
-	crate::test::support::init_test_setup();
-
-	crate::test::support::init_public_dir(build_fs_tree::dir! {
+async fn test_percent_encoded_spaces(
+	#[with(build_fs_tree::dir! {
 		"file with spaces.txt" => build_fs_tree::file!("test_body")
-	});
+	})]
+	init_public_dir: Result<(), build_fs_tree::BuildError<std::path::PathBuf, std::io::Error>>,
+) {
+	crate::test::support::init_test_setup();
+	init_public_dir.unwrap();
 
 	let app = test::init_service(App::new().service(main_req)).await;
 
@@ -165,7 +188,8 @@ async fn test_accept_markdown() {
 		"dir" => build_fs_tree::dir! {
 			"test.md" => build_fs_tree::file!(test_body),
 		}
-	});
+	})
+	.unwrap();
 
 	let app = test::init_service(App::new().service(main_req)).await;
 
@@ -193,7 +217,8 @@ async fn test_accept_html() {
 		"dir" => build_fs_tree::dir! {
 			"test.md" => build_fs_tree::file!(test_body),
 		}
-	});
+	})
+	.unwrap();
 
 	let app = test::init_service(App::new().service(main_req)).await;
 

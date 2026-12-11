@@ -4,8 +4,8 @@
 //! stays pure/minimal (`md2html`). Engine instance is cached via `OnceCell<RwLock<_>>` for reuse
 //! (bytecode cache active) unless `hot_reload` signals we must reconstruct to pick up file edits.
 
-use handlebars::{Context, Handlebars};
-
+pub use handlebars::Context;
+use handlebars::Handlebars;
 use log::error;
 use serde_json::json;
 use std::sync::{OnceLock, RwLock};

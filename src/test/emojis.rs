@@ -1,19 +1,19 @@
 use crate::{cofg::config::Cofg, parser::md2html, test::support::create_test_dir};
-use simple_test_case::test_case;
+use rstest::rstest;
 use std::fs;
 
-#[test_case("base", ":arrow_down:"; "base")]
-#[test_case("base-2", r#"\\:arrow_down:"#; "base-2")]
-#[test_case("base-3", "> :arrow_down:"; "base-3")]
-#[test_case("base-4", r#"\:arrow_down:"#; "base-4")]
+#[rstest]
+#[case("base", ":arrow_down:")]
+#[case("base-2", r#"\\:arrow_down:"#)]
+#[case("base-3", "> :arrow_down:")]
+#[case("base-4", r#"\:arrow_down:"#)]
 // 3 backslashes: Escaped backslash + escaped pattern -> \\:arrow_down:
-#[test_case("base-5", r#"\\\:arrow_down:"#; "base-5")]
+#[case("base-5", r#"\\\:arrow_down:"#)]
 // Multiple patterns in a single string
-#[test_case("base-6", r#":arrow_down: and \:arrow_down:"#; "base-6")]
+#[case("base-6", r#":arrow_down: and \:arrow_down:"#)]
 // Pattern inside inline code block (Markdown shouldn't parse emojis in `code`)
-#[test_case("base-7", r#"`:arrow_down:`"#; "base-7")]
-#[test]
-fn test_md2html(case: &str, md: &str) {
+#[case("base-7", r#"`:arrow_down:`"#)]
+fn test_md2html(#[case] case: &str, #[case] md: &str) {
 	crate::test::support::init_test_setup();
 
 	let temp_dir = create_test_dir();

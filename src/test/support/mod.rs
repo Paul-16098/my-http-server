@@ -36,10 +36,11 @@ use crate::cofg::{cli, config::Cofg};
 pub(crate) fn init_logger_once() {
 	static INIT: Once = Once::new();
 	INIT.call_once(|| {
-		let _ = env_logger::builder()
+		env_logger::builder()
 			.filter_level(log::LevelFilter::Trace)
 			.is_test(true)
-			.try_init();
+			.try_init()
+			.unwrap();
 	});
 }
 
@@ -74,11 +75,16 @@ pub(crate) fn init_test_dir() -> fn(
 	build_fs_tree::FileSystemTree::<&'static str, &'static str>::from
 }
 
+#[rstest::fixture]
 /// run before [`init_test_setup`] to create a temporary public directory for tests
-pub(crate) fn init_public_dir(dir_tree: build_fs_tree::FileSystemTree<&'static str, &'static str>) {
-	init_test_dir()(dir_tree)
-		.build(crate::test::support::PUBLIC_DIR.get().unwrap())
-		.unwrap()
+pub(crate) fn init_public_dir(
+	#[default(build_fs_tree::dir! {})] dir_tree: build_fs_tree::FileSystemTree<
+		&'static str,
+		&'static str,
+	>,
+) -> Result<(), build_fs_tree::BuildError<std::path::PathBuf, std::io::Error>> {
+	init_test_config();
+	init_test_dir()(dir_tree).build(crate::test::support::PUBLIC_DIR.get().unwrap())
 }
 
 /// Initialize global config for all test suites.

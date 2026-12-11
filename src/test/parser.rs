@@ -18,14 +18,21 @@ use markdown_ppp::ast::{
 	ListKind::{Bullet, Ordered},
 	ListOrderedKindOptions,
 };
-use simple_test_case::test_case;
 
 use crate::cofg::config::Cofg;
-use crate::parser::{markdown, md2html, templating};
+use crate::parser::{markdown, md2html, templating, templating::Context};
 use crate::test::support::create_test_dir;
+use rstest::{fixture, rstest};
 use std::fs::{self, create_dir_all};
 
-#[test_case(
+#[fixture]
+fn templating_get_context() -> Context {
+	let config = Cofg::default();
+	templating::get_context(&config)
+}
+
+#[rstest]
+#[case(
     "# Hello World\n\nThis is a test.",
     Document {
         blocks: vec![
@@ -36,11 +43,9 @@ use std::fs::{self, create_dir_all};
             Block::Paragraph([Text("This is a test.".to_string())].to_vec())
         ]
     }
-    ; "Basic markdown with heading and paragraph"
 )]
-#[test_case("", Document { blocks: vec![] }; "Empty markdown")]
-#[test_case(
-    r#"
+#[case("", Document { blocks: vec![] })]
+#[case(r#"
 # Code Example
 
 ```rust
@@ -60,9 +65,8 @@ fn main() {
             literal: "fn main() {\n    println!(\"Hello, world!\");\n}".to_string()
         })]
     }
-    ; "Markdown with code block"
 )]
-#[test_case(
+#[case(
     r#"
 # Shopping List
 
@@ -116,10 +120,9 @@ fn main() {
             })
         ]
     }
-    ; "Markdown with lists"
 )]
 #[actix_web::test]
-async fn test_markdown_parsing(md: &'static str, expected_ast: Document) {
+async fn test_markdown_parsing(#[case] md: &'static str, #[case] expected_ast: Document) {
 	let md = md.to_string();
 
 	let result = markdown::parser_md(md);
@@ -129,11 +132,9 @@ async fn test_markdown_parsing(md: &'static str, expected_ast: Document) {
 	assert_eq!(ast, expected_ast)
 }
 
+#[rstest]
 #[actix_web::test]
-async fn test_context_creation() {
-	let config = Cofg::default();
-	let context = templating::get_context(&config);
-
+async fn test_context_creation(#[from(templating_get_context)] context: Context) {
 	// Context should contain server-version
 	assert!(
 		context.data().get("server-version").is_some(),
@@ -141,13 +142,16 @@ async fn test_context_creation() {
 	);
 }
 
-#[test_case("title:My Page", "title", Some("My Page") ; "String value")]
-#[test_case("name:Hello", "name", Some("Hello") ; "Another string")]
+#[rstest]
+#[case("title:My Page", "title", Some("My Page"))]
+#[case("name:Hello", "name", Some("Hello"))]
 #[actix_web::test]
-async fn test_set_context_value_string(input: &str, key: &str, expected: Option<&str>) {
-	let config = Cofg::default();
-	let mut context = templating::get_context(&config);
-
+async fn test_set_context_value_string(
+	#[from(templating_get_context)] mut context: Context,
+	#[case] input: &str,
+	#[case] key: &str,
+	#[case] expected: Option<&str>,
+) {
 	templating::set_context_value(&mut context, input);
 
 	let data = context.data();
@@ -158,13 +162,16 @@ async fn test_set_context_value_string(input: &str, key: &str, expected: Option<
 	);
 }
 
-#[test_case("is_active:true", "is_active", true ; "Boolean true")]
-#[test_case("is_disabled:false", "is_disabled", false ; "Boolean false")]
+#[rstest]
+#[case("is_active:true", "is_active", true)]
+#[case("is_disabled:false", "is_disabled", false)]
 #[actix_web::test]
-async fn test_set_context_value_bool(input: &str, key: &str, expected: bool) {
-	let config = Cofg::default();
-	let mut context = templating::get_context(&config);
-
+async fn test_set_context_value_bool(
+	#[from(templating_get_context)] mut context: Context,
+	#[case] input: &str,
+	#[case] key: &str,
+	#[case] expected: bool,
+) {
 	templating::set_context_value(&mut context, input);
 
 	let data = context.data();
@@ -174,15 +181,17 @@ async fn test_set_context_value_bool(input: &str, key: &str, expected: bool) {
 		"Boolean value should be set correctly"
 	);
 }
-
-#[test_case("count:42", "count", 42i64 ; "Positive integer")]
-#[test_case("negative:-10", "negative", -10i64 ; "Negative integer")]
-#[test_case("zero:0", "zero", 0i64 ; "Zero")]
+#[rstest]
+#[case("count:42", "count", 42i64)]
+#[case("negative:-10", "negative", -10i64 )]
+#[case("zero:0", "zero", 0i64)]
 #[actix_web::test]
-async fn test_set_context_value_number(input: &str, key: &str, expected: i64) {
-	let config = Cofg::default();
-	let mut context = templating::get_context(&config);
-
+async fn test_set_context_value_number(
+	#[from(templating_get_context)] mut context: Context,
+	#[case] input: &str,
+	#[case] key: &str,
+	#[case] expected: i64,
+) {
 	templating::set_context_value(&mut context, input);
 
 	let data = context.data();
@@ -193,11 +202,11 @@ async fn test_set_context_value_number(input: &str, key: &str, expected: i64) {
 	);
 }
 
+#[rstest]
 #[actix_web::test]
-async fn test_set_context_value_invalid_format() {
-	let config = Cofg::default();
-	let mut context = templating::get_context(&config);
-
+async fn test_set_context_value_invalid_format(
+	#[from(templating_get_context)] mut context: Context,
+) {
 	// Invalid format (no colon) should be ignored silently
 	let initial_keys: Vec<String> = context
 		.data()
@@ -221,46 +230,47 @@ async fn test_set_context_value_invalid_format() {
 	);
 }
 
+#[rstest]
 // Basic markdown to HTML conversion tests
-#[test_case("heading_and_text", "# Test
+#[case("heading_and_text", "# Test
 
-Hello world!", vec![] ; "Heading and text")]
-#[test_case("simple_markdown", "# Welcome
+Hello world!", vec![] )]
+#[case("simple_markdown", "# Welcome
 
-Simple content", vec![] ; "Simple markdown")]
-#[test_case("h2_heading", "## Section
+Simple content", vec![] )]
+#[case("h2_heading", "## Section
 
-Content here", vec![] ; "H2 heading")]
+Content here", vec![] )]
 // Test with context variables
-#[test_case("with_title", "# Content", vec!["title:Test Page".to_string()] ; "With title")]
-#[test_case("multiple_context_vars", "# Documentation", vec!["title:Docs".to_string(), "author:Team".to_string()] ; "Multiple context vars")]
-#[test_case("no_context", "# About", vec![] ; "No context")]
+#[case("with_title", "# Content", vec!["title:Test Page".to_string()] )]
+#[case("multiple_context_vars", "# Documentation", vec!["title:Docs".to_string(), "author:Team".to_string()] )]
+#[case("no_context", "# About", vec![] )]
 // link
-#[test_case("multiple_links", "# Links
+#[case("multiple_links", "# Links
 
 [Google](https://www.google.com)
 [Internal Link](./page.md)
-", vec![] ; "Multiple links")]
-#[test_case("single_link", "# Home
+", vec![] )]
+#[case("single_link", "# Home
 [Index](./index.md)
-", vec![] ; "Single link")]
+", vec![] )]
 // image
-#[test_case("multiple_images", "# Images
+#[case("multiple_images", "# Images
 
 ![Alt text](./image.png)
-![Remote image](https://example.com/image.jpg)", vec![] ; "Multiple images")]
-#[test_case("single_image", "# Single
+![Remote image](https://example.com/image.jpg)", vec![] )]
+#[case("single_image", "# Single
 
-![Logo](./logo.svg)", vec![] ; "Single image")]
+![Logo](./logo.svg)", vec![] )]
 // table
-#[test_case("_2x2_table", "# Table
+#[case("_2x2_table", "# Table
 
 | Column 1 | Column 2 |
 |----------|----------|
 | Cell 1   | Cell 2   |
 | Cell 3   | Cell 4   |
-", vec![] ; "2x2 table")]
-#[test_case("toc", "# With Files
+", vec![] )]
+#[case("toc", "# With Files
 
 - [readme.txt](/readme.txt)
 - [subdir](/subdir)
@@ -268,9 +278,8 @@ Content here", vec![] ; "H2 heading")]
     - [with space in subdir.txt](/subdir/with%20space%20in%20subdir.txt)
 - [test1.md](/test1.md)
 - [test2.html](/test2.html)
-- [with space.txt](/with%20space.txt)", vec![] ; "TOC")]
-#[test]
-fn test_md2html(case: &str, md: &str, context_vars: Vec<String>) {
+- [with space.txt](/with%20space.txt)", vec![] )]
+fn test_md2html(#[case] case: &str, #[case] md: &str, #[case] context_vars: Vec<String>) {
 	crate::test::support::init_test_setup();
 
 	let temp_dir = create_test_dir();
@@ -311,10 +320,10 @@ fn test_md2html(case: &str, md: &str, context_vars: Vec<String>) {
 	});
 }
 
-#[test_case(true, "Empty Dir" ; "empty directory")]
-#[test_case(false, "With Files" ; "directory with files")]
-#[test]
-fn test_toc_generation(is_empty: bool, title: &str) {
+#[rstest]
+#[case(true, "Empty Dir")]
+#[case(false, "With Files")]
+fn test_toc_generation(#[case] is_empty: bool, #[case] title: &str) {
 	crate::test::support::init_test_setup();
 
 	let temp_dir = crate::test::support::PUBLIC_DIR.get().unwrap();
@@ -330,7 +339,8 @@ fn test_toc_generation(is_empty: bool, title: &str) {
 				"nested.md" => file!("# Nested"),
 				"with space in subdir.txt" => file!("Nested space"),
 			}
-		});
+		})
+		.unwrap();
 	} else {
 		create_dir_all(temp_dir).unwrap();
 	}
@@ -363,20 +373,18 @@ fn test_toc_generation(is_empty: bool, title: &str) {
 		insta::assert_snapshot!(format!("test_toc_generation-{}", if is_empty { "empty" } else { "with_files" }), toc, title);
 	});
 }
-
-#[test_case("flag:true", "flag", true, false ; "Parse as bool")]
-#[test_case("count:123", "count", false, true ; "Parse as number")]
-#[test_case("text:hello world", "text", false, false ; "Remain as string")]
+#[rstest]
+#[case("flag:true", "flag", true, false)]
+#[case("count:123", "count", false, true)]
+#[case("text:hello world", "text", false, false)]
 #[actix_web::test]
 async fn test_context_type_inference_precedence(
-	input: &str,
-	key: &str,
-	expect_bool: bool,
-	expect_number: bool,
+	#[from(templating_get_context)] mut context: Context,
+	#[case] input: &str,
+	#[case] key: &str,
+	#[case] expect_bool: bool,
+	#[case] expect_number: bool,
 ) {
-	let config = Cofg::default();
-	let mut context = templating::get_context(&config);
-
 	templating::set_context_value(&mut context, input);
 	let data = context.data();
 
