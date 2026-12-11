@@ -743,6 +743,8 @@
 
 - *templating*: Improve context value parsing by @Paul-16098
 
+- *test*: Use rstest by @Paul-16098
+
 
 ### Performance
 
