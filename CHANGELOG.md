@@ -602,6 +602,8 @@
 
 - Update rust crate serde_json to v1.0.157 (#432) by @renovate\[bot] in [#432](https://github.com/Paul-16098/my-http-server/pull/432)
 
+- Replace simple_test_case with rstest by @Paul-16098
+
 </details>
 
 ### Other
