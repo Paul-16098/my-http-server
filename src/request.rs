@@ -2,9 +2,12 @@ use std::{fs::read_to_string, path::Path};
 
 use actix_files::NamedFile;
 use actix_web::{
-	Responder,
-	http::header::{self, Accept, Header},
+	dev::HttpServiceFactory,
+	guard::{Acceptable, Any, fn_guard},
+	http::header,
 	mime,
+	Responder,
+	web,
 };
 use log::{debug, error, warn};
 
@@ -137,7 +140,30 @@ fn open_named_file(req_path: &Path, req: &actix_web::HttpRequest) -> actix_web::
 	}
 }
 
-#[actix_web::get("/{filename:.*}")]
+/// Routes HTML-acceptable requests separately so `Acceptable` can select markdown rendering.
+pub(crate) fn main_req() -> impl HttpServiceFactory {
+	web::resource("/{filename:.*}")
+		.route(
+			web::route()
+				.guard(
+					Any(Acceptable::new(mime::TEXT_HTML)).or(fn_guard(|ctx| {
+						!ctx.head().headers().contains_key(header::ACCEPT)
+							|| ctx.header::<header::Accept>().is_none()
+					})),
+				)
+				.to(main_req_html),
+		)
+		.route(web::route().to(main_req_raw))
+}
+
+async fn main_req_html(req: actix_web::HttpRequest) -> actix_web::HttpResponse {
+	main_req_inner(req, true).await
+}
+
+async fn main_req_raw(req: actix_web::HttpRequest) -> actix_web::HttpResponse {
+	main_req_inner(req, false).await
+}
+
 /// Fallback handler for any path (captures `/{filename:.*}`) serving either a rendered markdown
 /// or static file; returns custom 404 page if missing.
 ///
@@ -150,7 +176,10 @@ fn open_named_file(req_path: &Path, req: &actix_web::HttpRequest) -> actix_web::
 /// WHY: Unify file resolution & markdown rendering into one route while keeping index logic
 /// separate for TOC special-case.
 /// 中文：統一路徑處理；Markdown 即時轉換，其餘走靜態檔。
-pub(crate) async fn main_req(req: actix_web::HttpRequest) -> impl actix_web::Responder {
+async fn main_req_inner(
+	req: actix_web::HttpRequest,
+	render_markdown: bool,
+) -> actix_web::HttpResponse {
 	debug!("{req:?}");
 
 	let c = &Cofg::get(false);
@@ -216,12 +245,7 @@ pub(crate) async fn main_req(req: actix_web::HttpRequest) -> impl actix_web::Res
 	}
 
 	let is_md = req_path.extension().and_then(|v| v.to_str()) == Some("md");
-	let accepts = Accept::parse(&req).unwrap_or(Accept::html());
-	debug!("accept={accepts};preference={}", accepts.preference());
-	if is_md
-		&& (accepts.preference() == mime::TEXT_HTML
-			|| (accepts.preference() == mime::TEXT_HTML_UTF_8))
-	{
+	if is_md && render_markdown {
 		debug!("is md");
 
 		// Render Markdown to HTML and return.

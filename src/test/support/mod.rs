@@ -14,7 +14,7 @@
 //! async fn test_example() {
 //!     init_test_setup();
 //!     // Use actix-web test utilities directly
-//!     let app = test::init_service(App::new().service(main_req)).await;
+//!     let app = test::init_service(App::new().service(main_req())).await;
 //!     let req = test::TestRequest::get().uri("/").to_request();
 //!     let resp = test::call_service(&app, req).await;
 //!     assert_status_in(resp.status(), &[StatusCode::OK, StatusCode::NOT_FOUND]);

@@ -32,7 +32,7 @@ async fn test_root_path_request(
 	crate::test::support::init_test_setup();
 	init_public_dir.unwrap();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let req = test::TestRequest::get().uri("/").to_request();
 	let resp = test::call_service(&app, req).await;
@@ -44,7 +44,7 @@ async fn test_root_path_request(
 async fn test_nonexistent_path_returns_404() {
 	crate::test::support::init_test_setup();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let req = test::TestRequest::get()
 		.uri("/nonexistent_file_xyz_12345.txt")
@@ -65,7 +65,7 @@ async fn test_path_with_dots(
 	crate::test::support::init_test_setup();
 	init_public_dir.unwrap();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let req = test::TestRequest::get()
 		.uri("/file.with.multiple.dots.txt")
@@ -86,7 +86,7 @@ async fn test_path_with_query_string(
 	crate::test::support::init_test_setup();
 	init_public_dir.unwrap();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let req = test::TestRequest::get()
 		.uri("/path?query=value")
@@ -108,7 +108,7 @@ async fn test_path_with_fragment(
 	crate::test::support::init_test_setup();
 	init_public_dir.unwrap();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let req = test::TestRequest::get().uri("/path#fragment").to_request();
 	let resp = test::call_service(&app, req).await;
@@ -128,7 +128,7 @@ async fn test_very_long_path(
 	crate::test::support::init_test_setup();
 	init_public_dir.unwrap();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let long_path = format!("/{}", "a".repeat(100));
 	let req = test::TestRequest::get().uri(&long_path).to_request();
@@ -142,7 +142,7 @@ async fn test_very_long_path(
 async fn test_response_content_type_set() {
 	crate::test::support::init_test_setup();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let req = test::TestRequest::get().uri("/").to_request();
 	let resp = test::call_service(&app, req).await;
@@ -168,7 +168,7 @@ async fn test_percent_encoded_spaces(
 	crate::test::support::init_test_setup();
 	init_public_dir.unwrap();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let req = test::TestRequest::get()
 		.uri("/file%20with%20spaces.txt")
@@ -191,7 +191,7 @@ async fn test_accept_markdown() {
 	})
 	.unwrap();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let req = test::TestRequest::get()
 		.uri("/dir/test.md")
@@ -208,6 +208,41 @@ async fn test_accept_markdown() {
 }
 
 #[actix_web::test]
+async fn test_missing_accept_header_renders_html_by_default() {
+	crate::test::support::init_test_setup();
+
+	let test_body = "# Hello\n";
+
+	crate::test::support::init_public_dir(build_fs_tree::dir! {
+		"dir" => build_fs_tree::dir! {
+			"test.md" => build_fs_tree::file!(test_body),
+		}
+	});
+
+	let app = test::init_service(App::new().service(main_req())).await;
+
+	let req = test::TestRequest::get().uri("/dir/test.md").to_request();
+	let resp = test::call_service(&app, req).await;
+
+	assert_status_in(resp.status(), &[StatusCode::OK]);
+
+	let body = String::from_utf8(test::read_body(resp).await.to_vec()).unwrap();
+	let body_f = regex::Regex::new(r"<title>[^<]+</title>")
+		.unwrap()
+		.replace(&body, "<title>test</title>");
+
+	assert_eq!(
+		body_f,
+		crate::parser::md2html(
+			test_body.to_owned(),
+			&crate::cofg::config::Cofg::get(false),
+			vec!["path:test".to_string()]
+		)
+		.unwrap()
+	);
+}
+
+#[actix_web::test]
 async fn test_accept_html() {
 	crate::test::support::init_test_setup();
 
@@ -220,7 +255,7 @@ async fn test_accept_html() {
 	})
 	.unwrap();
 
-	let app = test::init_service(App::new().service(main_req)).await;
+	let app = test::init_service(App::new().service(main_req())).await;
 
 	let req = test::TestRequest::get()
 		.uri("/dir/test.md")
