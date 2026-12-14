@@ -774,6 +774,8 @@
 
 - *request*: Add test_accept_html by @Paul-16098
 
+- *api*: Unwrap build_fs_tree results by @Paul-16098
+
 
 ### Miscellaneous Tasks
 
