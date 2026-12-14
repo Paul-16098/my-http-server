@@ -12,7 +12,8 @@ async fn test_api_get_raw() {
 		"dir" => build_fs_tree::dir! {
 			"test.md" => build_fs_tree::file!(test_body),
 		}
-	});
+	})
+	.unwrap();
 
 	let app = test::init_service(App::new().service(crate::api::service())).await;
 
@@ -38,7 +39,8 @@ async fn test_api_check_exists() {
 		"dir" => build_fs_tree::dir! {
 			"test.md" => build_fs_tree::file!("test_body"),
 		}
-	});
+	})
+	.unwrap();
 
 	let app = test::init_service(App::new().service(crate::api::service())).await;
 
