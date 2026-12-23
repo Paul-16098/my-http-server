@@ -211,7 +211,10 @@ fn load_tls_config(cert_path: &str, key_path: &str) -> AppResult<rustls::ServerC
 	})?;
 
 	#[allow(deprecated)]
-	let config = rustls::ServerConfig::builder()
+	let crypto_provider = rustls::crypto::ring::default_provider();
+	let config = rustls::ServerConfig::builder_with_provider(std::sync::Arc::new(crypto_provider))
+		.with_safe_default_protocol_versions()
+		.map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?
 		.with_no_client_auth()
 		.with_single_cert(cert_chain, key)
 		.map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
