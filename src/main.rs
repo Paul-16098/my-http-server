@@ -210,6 +210,7 @@ fn load_tls_config(cert_path: &str, key_path: &str) -> AppResult<rustls::ServerC
 		std::io::Error::new(std::io::ErrorKind::InvalidInput, "no private key found")
 	})?;
 
+	#[allow(deprecated)]
 	let config = rustls::ServerConfig::builder()
 		.with_no_client_auth()
 		.with_single_cert(cert_chain, key)
