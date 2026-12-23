@@ -1,5 +1,3 @@
-//! main
-
 #[cfg(test)]
 // #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod test;
@@ -21,6 +19,7 @@ use actix_web::http::header;
 use actix_web::{App, HttpServer, dev::Server, http::KeepAlive, middleware};
 use clap::{CommandFactory as _, Parser as _};
 use log::{debug, error, info, warn};
+use rustls::crypto::CryptoProvider;
 use std::path::Path;
 use std::process::exit;
 
@@ -158,7 +157,7 @@ fn logger_init(filter_level: log::LevelFilter) {
 	l.init();
 }
 
-/// Constant-time comparison for Option<&str>.
+/// Constant-time comparison for [`Option<&str>`].
 ///
 /// WHY: Wrap [`constant_time_eq`] for optional UTF-8 strings so that callers can
 /// compare potentially-secret values (e.g. API keys, tokens) without introducing
