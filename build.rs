@@ -7,12 +7,10 @@ fn warn(t: &'static str) {
 }
 
 fn main() {
-	// init
 	for f in ["build.rs", "emojis.json", ".git/HEAD", ".git/refs/heads"] {
 		println!("cargo:rerun-if-changed={f}");
 	}
 
-	// env
 	let in_docker = var("IN_DOCKER").is_ok();
 
 	let commit_hash = {
