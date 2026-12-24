@@ -773,6 +773,8 @@
 
 - Update imports and doc comments by @Paul-16098
 
+- *build.rs*: Remove redundant comments by @Paul-16098
+
 
 ### Performance
 
